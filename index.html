@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Motol Go — 3D výzva v ulicích a lesích Motola</title>
+    <meta
+      name="description"
+      content="Motol Go — 3D lokalizační výzva v ulicích, kopcích a lesích Prahy – Motola."
+    />
+    <meta name="theme-color" content="#141d26" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Motol Go" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/game/game.css" />
+  </head>
+  <body data-theme="day">
+    <canvas id="mapCanvas" aria-label="3D mapa Motol Go"></canvas>
+    <div id="streetLabelsLayer" class="street-labels-layer" aria-hidden="true"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loader-card">
+        <div class="loader-badge">MOTOL GO</div>
+        <strong>Načítám 3D svět Motola…</strong>
+        <p>Připravuji kopce, lesy, rybníky a 419 budov pro tvůj telefon.</p>
+      </div>
+    </div>
+
+    <!-- Welcome / Entry Overlay (over live orbiting 3D Motol valley) -->
+    <section id="welcomeScreen" class="welcome-screen hidden" aria-label="Vstup do hry Motol Go">
+      <div class="welcome-card">
+        <div class="welcome-top">
+          <span class="brand-pill">MOTOL GO</span>
+          <span id="welcomeVersion" class="version-chip">V0.6.2</span>
+        </div>
+        <h1 id="storyTitle">Motol Go</h1>
+        <p id="storySubtitle" class="welcome-subtitle">3D výzva v ulicích a lesích Motola.</p>
+        <p id="storyIntro" class="welcome-intro">
+          Start odkudkoli v zóně Motola. Mezi místy klidně zamykej displej — na místě vždy jen potvrdíš polohu přes GPS.
+        </p>
+
+        <form id="startForm" class="start-form">
+          <label class="field-label" for="playerNameInput">Tvoje přezdívka</label>
+          <input
+            id="playerNameInput"
+            class="name-input"
+            type="text"
+            maxlength="28"
+            placeholder="Např. Jakub, Eva…"
+            autocomplete="nickname"
+            required
+          />
+          <button id="btnStartGame" class="btn-primary-cta" type="submit">
+            Začít výzvu
+          </button>
+        </form>
+
+        <div class="welcome-tips">
+          <span>1 prst = posun</span>
+          <span>•</span>
+          <span>2 prsty = zoom, otočení i náklon</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Game HUD (clean, thumb-friendly, zero editor controls) -->
+    <div id="gameHud" class="game-hud hidden">
+      <!-- Top Bar -->
+      <header class="hud-top">
+        <div class="hud-pill hud-brand-pill">
+          <span class="hud-logo">Motol Go</span>
+          <span class="hud-sep"></span>
+          <span id="hudTimer" class="hud-timer">00:00</span>
+          <span id="zoneDot" class="zone-dot unknown" title="Stav zóny Motol"></span>
+        </div>
+
+        <div class="hud-top-actions">
+          <button id="btnProgressPill" class="hud-pill hud-progress-pill" type="button" aria-label="Přehled bodů">
+            <span id="hudProgressText">0 check-inů</span>
+          </button>
+          <button id="btnOpenSettings" class="hud-icon-pill" type="button" aria-label="Nastavení">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Status / Toast Banner (GPS Check-in result or alert) -->
+      <div id="statusToast" class="status-toast hidden" role="status" aria-live="polite">
+        <span id="statusToastMsg"></span>
+      </div>
+
+      <!-- Right Floating Map Controls (Compass + Fit Zone) -->
+      <div class="hud-side-controls">
+        <button id="btnResetCompass" class="fab-round" type="button" aria-label="Srovnat sever a 3D pohled" title="Srovnat pohled na sever">
+          <div id="compassNeedle" class="compass-needle">
+            <span class="compass-n">S</span>
+            <div class="compass-arrow"></div>
+            <div class="compass-arrow-south"></div>
+          </div>
+        </button>
+        <button id="btnFitZone" class="fab-round fab-small" type="button" aria-label="Zobrazit celý Motol" title="Celý Motol">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Bottom Thumb Dock -->
+      <footer class="hud-bottom">
+        <div class="telemetry-strip">
+          <span id="telemetryPlace" class="tele-place">Zóna Motol</span>
+          <span class="tele-meta">
+            <span id="telemetryElev">—</span>
+            <span id="telemetryAcc" class="tele-acc">GPS na vyžádání</span>
+          </span>
+        </div>
+
+        <div class="action-dock">
+          <button id="btnLocateMe" class="dock-btn secondary" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+            </svg>
+            <span id="btnLocateLabel">Kde jsem</span>
+          </button>
+
+          <button id="btnCheckIn" class="dock-btn primary" type="button">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <polyline points="9 10 11 12 15 8"></polyline>
+            </svg>
+            <span id="btnCheckInLabel">Ověřit polohu</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Player Settings & Check-in Log Drawer -->
+    <div id="settingsBackdrop" class="drawer-backdrop hidden"></div>
+    <aside id="settingsDrawer" class="settings-drawer hidden" aria-label="Nastavení hry a přehled">
+      <div class="drawer-handle"></div>
+      <div class="drawer-header">
+        <div>
+          <strong id="drawerPlayerName">Hráč</strong>
+          <span id="drawerVersion" class="drawer-sub">Motol Go • V0.6.2</span>
+        </div>
+        <button id="btnCloseSettings" class="hud-icon-pill" type="button" aria-label="Zavřít">✕</button>
+      </div>
+
+      <div class="drawer-section">
+        <span class="drawer-label">Denní doba</span>
+        <div class="segmented-3" role="group" aria-label="Denní doba">
+          <button class="seg-btn active" data-theme="day" type="button">Den</button>
+          <button class="seg-btn" data-theme="dusk" type="button">Soumrak</button>
+          <button class="seg-btn" data-theme="night" type="button">Noc</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <span class="drawer-label">Výkon a výdrž baterie</span>
+        <div class="segmented-2" role="group" aria-label="Výkon">
+          <button id="btnPowerSaver" class="seg-btn active" data-power="saver" type="button">Úsporný (30 FPS)</button>
+          <button id="btnPowerQuality" class="seg-btn" data-power="quality" type="button">Vysoká kvalita</button>
+        </div>
+      </div>
+
+      <div class="drawer-section drawer-row">
+        <div class="drawer-col">
+          <span class="drawer-label">3D reliéf kopců</span>
+          <div class="segmented-3" role="group" aria-label="Výraznost reliéfu">
+            <button class="seg-btn" data-relief="1" type="button">1×</button>
+            <button class="seg-btn active" data-relief="2" type="button">2×</button>
+            <button class="seg-btn" data-relief="3" type="button">3×</button>
+          </div>
+        </div>
+        <div class="drawer-col drawer-col-narrow">
+          <span class="drawer-label">Ulice</span>
+          <button id="btnToggleLabels" class="toggle-chip active" type="button">Zapnuto</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <span id="logSectionTitle" class="drawer-label">Ověřené GPS polohy</span>
+        <div id="checkInList" class="checkin-list">
+          <div class="checkin-empty">Zatím žádný check-in. V terénu klepni na „Ověřit polohu“.</div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button id="btnResetSession" class="btn-danger-outline" type="button">Ukončit / začít znovu</button>
+        <p class="drawer-note">
+          GPS se měří jen na vyžádání — mezi místy klidně zamykej displej, stav i časomíra zůstanou uložené.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Finish / Victory Modal (for Story scenarios with locations) -->
+    <div id="finishModal" class="welcome-screen hidden" aria-label="Dokončení výzvy">
+      <div class="welcome-card">
+        <div class="welcome-top">
+          <span class="brand-pill success">VÝZVA SPLNĚNA</span>
+          <span id="finishTimeBadge" class="version-chip">00:00</span>
+        </div>
+        <h2 id="finishHeading">Dal jsi celý Motol!</h2>
+        <p id="finishSummary" class="welcome-intro"></p>
+        <button id="btnCopyResult" class="btn-primary-cta" type="button">Zkopírovat výsledek</button>
+        <button id="btnFinishNewRun" class="btn-secondary-cta" type="button">Hrát znovu</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/game/game.js"></script>
+  </body>
+</html>

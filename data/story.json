@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "title": "Test",
+  "subtitle": "prostě to projdi",
+  "mode": "free-order",
+  "startMode": "anywhere-in-zone",
+  "defaultRadiusM": 20,
+  "introText": "Vstup do vymezené zóny Motola, zorientuj se ve 3D mapě a na každém místě potvrď svou polohu přes GPS.",
+  "locations": [
+    {
+      "id": "ul-u-hrusky",
+      "name": "Sokolovna",
+      "order": 1,
+      "lat": 50.071843,
+      "lon": 14.346701,
+      "radiusM": 15,
+      "introText": "",
+      "hint": "",
+      "arrivalText": "",
+      "task": null
+    },
+    {
+      "id": "kudrnova-234-potraviny",
+      "name": "Hrad",
+      "order": 2,
+      "lat": 50.070934,
+      "lon": 14.347692,
+      "radiusM": 20,
+      "introText": "",
+      "hint": "",
+      "arrivalText": "",
+      "task": null
+    },
+    {
+      "id": "ul-deylova",
+      "name": "Sluníčko",
+      "order": 3,
+      "lat": 50.07181,
+      "lon": 14.349352,
+      "radiusM": 20,
+      "introText": "",
+      "hint": "",
+      "arrivalText": "",
+      "task": null
+    }
+  ],
+  "publishedAt": "2026-12-27T09:27:58Z"
+}
